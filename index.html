@@ -1497,7 +1497,7 @@ function lvStep(first){var shw=document.getElementById("shw");if(!shw||!SHOW)ret
    and draws a crisp glowing outline around it; several parts of one bullet are visited one after the other. The picture itself is
    never dimmed, veiled or filtered. Data: live/<chapter>.json "ann", one entry per bullet ---------- */
 function lvChap(t){t=t||(typeof topicById==="function"?topicById(S.tid):null);if(!t)return null;var c=t._ch||(typeof ALLCH!=="undefined"?ALLCH.filter(function(x){return x.topics.indexOf(t)>=0})[0]:null);return c?c.id:null}
-function lvData(){var f=lvChap();if(!f)return Promise.reject(0);if(!LV.data[f])LV.data[f]=fetch(LV.B+"live/"+f+".json?v=7").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){(LV.dd=LV.dd||{})[f]=j;return j}).catch(function(x){delete LV.data[f];throw x});return LV.data[f]}
+function lvData(){var f=lvChap();if(!f)return Promise.reject(0);if(!LV.data[f])LV.data[f]=fetch(LV.B+"live/"+f+".json?v=8").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){(LV.dd=LV.dd||{})[f]=j;return j}).catch(function(x){delete LV.data[f];throw x});return LV.data[f]}
 function lvAnn(d){var x=SHOW&&SHOW.list[SHOW.k];if(!x||!d||!d.ann)return null;return d.ann[S.tid+"|"+lvTxt(x.title)]||null}
 function lvFig(st,first){var shw=document.getElementById("shw"),f=shw&&shw.querySelector(".shwslide .sldf"),el=f&&f.querySelector(":scope > img,:scope > svg");if(!el)return;
  var k=SHOW.k;lvData().then(function(d){if(!SHOW||SHOW.k!==k||!el.isConnected)return;var a=lvAnn(d);lvMark(f,el,a?a[Math.min(st,a.length-1)]:null,first,!!a)}).catch(function(){if(el.isConnected&&SHOW&&SHOW.k===k)lvMark(f,el,null,first,false)})}
@@ -5174,7 +5174,7 @@ function pane(t){
  if(S.tab==="quiz"||S.tab==="prac"){wireQ(p,function(){})}
  if(S.tab==="slides"){p.querySelectorAll("[data-sl]").forEach(function(bt){bt.onclick=function(){S.sl=Math.max(0,Math.min(secDeck(t).length-1,(S.sl||0)+(+bt.getAttribute("data-sl"))));pane(t)}})}
 }
-function qHTML(q,i,pre){return '<div class="card q" data-q="'+i+'"><div class="hud">Question '+(i+1)+'</div><div class="qt">'+q.q+'</div>'+q.o.map(function(o,j){return '<button class="opt" data-o="'+j+'"><span class="l">'+"ABCD"[j]+'</span>'+o+'</button>'}).join("")+'<div class="why hide"></div></div>'}
+function qHTML(q,i,pre){return '<div class="card q" data-q="'+i+'"><div class="hud">Question '+(i+1)+'</div><div class="qt">'+q.q+'</div>'+q.o.map(function(o,j){return '<button class="opt" data-o="'+j+'"><span class="l">'+"ABCDE"[j]+'</span>'+o+'</button>'}).join("")+'<div class="why hide"></div></div>'}
 function wireQ(root,cb,getq){
  root.querySelectorAll(".card.q").forEach(function(card){
   var i=+card.getAttribute("data-q");var q=getq?getq(i):topicById(S.tid).quiz[i];
@@ -5206,24 +5206,19 @@ function flash(){
 function qpool(scope){var a=[];TOPICS.forEach(function(t){if(scope==="all"||t._ch.id===scope)(t.quiz||[]).forEach(function(q){a.push({q:q,top:t.title,ch:t._ch})})});return a}
 function quiz(){
  var scopes=[["all","All chapters"]].concat(CH.map(function(x){return [x.id,"Ch "+x.num+" "+x.title]}));
- if(!S.q){
-  var h='<div class="hud">Practice</div><h1 style="margin:4px 0 8px">Practice questions</h1><p style="color:var(--dim)">10 random questions from the topics you pick. You see the explanation after each answer.</p><div class="sel">'+scopes.map(function(s){return '<button class="pill'+(S.qzScope===s[0]?' on':'')+'" data-qzs="'+s[0]+'">'+esc(s[1])+' ('+qpool(s[0]).length+')</button>'}).join("")+'</div><div style="margin-top:14px"><button class="btn pri" id="qstart">Start quiz</button></div>'+(S.best[S.qzScope]!=null?'<p class="hud" style="margin-top:14px">Best score here: '+S.best[S.qzScope]+'%</p>':'');
-  main.innerHTML=h;$("#qstart").onclick=function(){var p=shuffle(qpool(S.qzScope)).slice(0,10);S.q={scope:S.qzScope,list:p,i:0,score:0,miss:[],ans:false};quiz()};return;
+ if(!S.q||!S.q.all){
+  S.q=null;
+  var h='<div class="hud">Practice</div><h1 style="margin:4px 0 8px">Practice questions</h1><p style="color:var(--dim)">Pick a chapter to see all of its practice questions on one page. You see the explanation after each answer.</p><div class="sel">'+scopes.map(function(s){return '<button class="pill'+(S.qzScope===s[0]?' on':'')+'" data-qzs="'+s[0]+'">'+esc(s[1])+' ('+qpool(s[0]).length+')</button>'}).join("")+'</div><div style="margin-top:14px"><button class="btn pri" id="qstart">Start practice</button></div>'+(S.best[S.qzScope]!=null?'<p class="hud" style="margin-top:14px">Best score here: '+S.best[S.qzScope]+'%</p>':'');
+  main.innerHTML=h;$("#qstart").onclick=function(){S.q={all:true,scope:S.qzScope,list:qpool(S.qzScope),score:0,done:0};quiz();window.scrollTo(0,0)};return;
  }
- var Q=S.q;
- if(Q.i>=Q.list.length){
-  var pc=Math.round(100*Q.score/Q.list.length);if(S.best[Q.scope]==null||pc>S.best[Q.scope]){S.best[Q.scope]=pc}if(Q.scope!=="all"&&(S.best.all==null||pc>S.best.all)){} save();
-  var h='<div class="hud">Result</div><div class="card glow" style="text-align:center;padding:30px"><div class="score">'+Q.score+'/'+Q.list.length+'</div><div style="font-size:18px;margin:6px 0 16px">'+(pc>=80?'Strong. Keep it up.':pc>=60?'Getting there. Review the missed topics below.':'Review the missed topics, then try again.')+'</div><div class="sel" style="justify-content:center"><button class="btn pri" id="qagain">New quiz</button></div></div>';
-  if(Q.miss.length)h+='<h3 style="margin:20px 0 10px">Review these topics</h3>'+Q.miss.map(function(m){return '<button class="card res" data-t="'+m.id+'"><b>'+esc(m.top)+'</b><div style="color:var(--dim);font-size:13.5px;margin-top:4px">'+m.q.q+'</div></button>'}).join("");
-  main.innerHTML=h;$("#qagain").onclick=function(){S.q=null;quiz()};return;
- }
- var cur=Q.list[Q.i];
- main.innerHTML='<div class="'+th(cur.ch)+'"><div class="hud">Question '+(Q.i+1)+' of '+Q.list.length+' &middot; '+esc(cur.top)+'</div><div class="bar"><i style="width:'+Math.round(100*Q.i/Q.list.length)+'%"></i></div>'+qHTML(cur.q,0)+'<div style="display:flex;gap:8px"><button class="btn pri hide" id="qnext">'+(Q.i===Q.list.length-1?'See result':'Next question')+'</button><button class="btn" id="qquit">Quit</button></div></div>';
- wireQ(main,function(ok){if(ok)Q.score++;else{var t=TOPICS.filter(function(x){return x.title===cur.top})[0];Q.miss.push({id:t.id,top:cur.top,q:cur.q})}$("#qnext").classList.remove("hide")},function(){return cur.q});
- $("#qnext").onclick=function(){Q.i++;quiz()};$("#qquit").onclick=function(){S.q=null;go("home")};
+ var Q=S.q,lastTop=null,body='';
+ Q.list.forEach(function(x,i){if(x.top!==lastTop){body+='<h3 style="margin:22px 0 8px">'+esc(x.top)+'</h3>';lastTop=x.top}body+=qHTML(x.q,i)});
+ var sc=function(){return 'Answered '+Q.done+' of '+Q.list.length+' &middot; Correct '+Q.score};
+ main.innerHTML='<div class="hud">Practice &middot; '+esc((scopes.filter(function(s){return s[0]===Q.scope})[0]||["",""])[1])+'</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 4px"><span class="hud" id="qsc">'+sc()+'</span><button class="btn" id="qquit" style="margin-left:auto">Choose another chapter</button></div>'+body+'<div style="margin-top:18px"><span class="hud" id="qsc2">'+sc()+'</span></div>';
+ wireQ(main,function(ok){Q.done++;if(ok)Q.score++;$("#qsc").innerHTML=sc();$("#qsc2").innerHTML=sc();if(Q.done===Q.list.length){var pc=Math.round(100*Q.score/Q.list.length);if(S.best[Q.scope]==null||pc>S.best[Q.scope])S.best[Q.scope]=pc;save()}},function(i){return Q.list[i].q});
+ $("#qquit").onclick=function(){S.q=null;quiz();window.scrollTo(0,0)};
 }
 
-/* ---------- tracker ---------- */
 function tkState(kind,id){return kind==="t"?(S.done[id]?1:(S.rev[id]?2:0)):(S.sub[id]||0)}
 function tkMatch(st){return S.tf==="all"||(S.tf==="done"&&st===1)||(S.tf==="rev"&&st===2)||(S.tf==="new"&&st===0)}
 function tkBtns(kind,id){var st=tkState(kind,id),a=kind==="t"?"data-tk":"data-sbk";return '<span class="tkb"><button class="tkm'+(st===1?' on':'')+'" '+a+'="m|'+id+'" aria-pressed="'+(st===1)+'">Mastered</button><button class="tkr'+(st===2?' on':'')+'" '+a+'="r|'+id+'" aria-pressed="'+(st===2)+'">Needs review</button></span>'}
@@ -5293,7 +5288,7 @@ document.addEventListener("click",function(e){
  if(d.done){S.rev[d.done]=false;S.done[d.done]=!S.done[d.done];save();render();return}
  if(d.fcs){S.fcScope=d.fcs;S.fc=null;flash();return}
  if(d.fcn){S.fcScope=d.fcn;S.fc=null;go("flash");return}
- if(d.qzs){S.qzScope=d.qzs;quiz();return}
+ if(d.qzs){S.qzScope=d.qzs;S.q={all:true,scope:d.qzs,list:qpool(d.qzs),score:0,done:0};quiz();window.scrollTo(0,0);return}
  if(b.classList.contains("term")){b.classList.toggle("closed");return}
 });
 $("#q").addEventListener("input",function(e){if(typeof QBUSY!=="undefined"&&QBUSY){e.target.value="";return}var v=e.target.value.trim();if(v.length>1){S.query=v;S.view="search";render()}else if(S.view==="search"){go("home")}});
