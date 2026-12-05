@@ -1806,7 +1806,7 @@ function isAdmin(){return window.UAMUSER&&window.UAMUSER.r==="admin"}
 /* every call to the class server: a busy or unreachable server is retried quietly (never for uploads, photos or saves that must not repeat) */
 var NORETRY={upload:1,snap:1,graded:1,hwpdf:1,putcontent:1,grade:1,override:1,resetquiz:1,newitem:1};
 function api(action,extra){var u=window.UAMUSER,body=JSON.stringify(Object.assign({action:action,email:u.e,h:u.h},extra||{})),n=0;
- function once(){return fetch(window.UAMAPI,{method:"POST",body:body}).then(function(r){return r.json()}).then(function(r){if(r&&r.ok===false&&/do not match the class list/.test(r.error||"")&&action!=="login"){try{localStorage.removeItem(window.UAMSK)}catch(e){}window.name="";location.reload()}return r},function(e){if(NORETRY[action]||++n>3)throw e;return new Promise(function(ok){setTimeout(ok,700*Math.pow(2,n)+Math.random()*900)}).then(once)})}
+ function once(){return fetch(window.UAMAPI,{method:"POST",body:body}).then(function(r){return r.json()}).then(function(r){if(r&&r.ok===false&&/do not match the class list/.test(r.error||"")&&action!=="login"){try{localStorage.removeItem(window.UAMSK)}catch(e){}window.name="";location.reload()}if(r&&r.ok===false&&/Lock timeout|holding the lock/i.test(r.error||"")){if(++n<=6)return new Promise(function(ok){setTimeout(ok,1500+Math.random()*2500)}).then(once);r.error="The class server is busy right now. Your answers are saved on this device. Please press Submit again in a minute."}return r},function(e){if(NORETRY[action]||++n>3)throw e;return new Promise(function(ok){setTimeout(ok,700*Math.pow(2,n)+Math.random()*900)}).then(once)})}
  return once()}
 var SRV={quizzes:{},uploads:{},grades:{},progress:null},SRVOK=false;
 var REL={};
