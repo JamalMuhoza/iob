@@ -5304,5 +5304,6 @@ render();loadMine();
 (function(){var m=/^#(item|student)=([^&]+)/.exec(location.hash||"");if(!m||!isAdmin())return;var v=decodeURIComponent(m[2]);tLoad(true).then(function(){var it;if(m[1]==="student"){v=v.toLowerCase();if(!TD.roster.some(function(s){return s.email===v}))return;S.stu=v;go("stu")}else if((it=ITEMS[v])){S.tc=it.kind;S.ti=v.replace(/^hw:/,"");go("titem")}else return;try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}).catch(function(){})})();
 };if(window.UAMUSER)window.UAMSTART();
 </script>
+<script src="/examgrader/grader/grader.js" defer></script>
 </body>
 </html>
